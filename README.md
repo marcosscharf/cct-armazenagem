@@ -269,6 +269,16 @@ lugar, por exemplo) gera espera e nova tentativa.
 (`[2026-11-05 14:32:10]`), o que permite filtrar por dia com
 `Select-String "2026-11-05"`.
 
+**Notificações compactadas com Brotli**: a partir de novembro/2026 o Portal
+Único passou a mandar o corpo das notificações com `Content-Encoding: br`. O
+`express.json()` do Express 4 (body-parser 1.x) só entende gzip e deflate, e
+recusava a chamada com 415 antes do nosso código — o evento nem aparecia no
+`out.log`, só um `unsupported content encoding "br"` genérico no `err.log`,
+e as solicitações se perdiam. O serviço passou a usar body-parser 2.x, que
+entende br. Uma requisição recusada nessa etapa agora gera uma linha só no
+`err.log`, com o `content-encoding` e o `content-type` recebidos, para que
+uma próxima mudança de formato seja identificada de imediato.
+
 **AWB da DUIMP não encontrado no CCT**: o AWB vem de um campo digitado na
 DUIMP e pode ter erro. Observado em produção: duas DUIMPs com AWB master
 `0012794574A` e `0570595214A`, enquanto o evento de vinculação trazia
