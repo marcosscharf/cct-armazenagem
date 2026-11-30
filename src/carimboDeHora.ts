@@ -18,6 +18,11 @@ const formato = new Intl.DateTimeFormat("sv-SE", {
   second: "2-digit",
 });
 
+/** Data e hora de Brasília, no mesmo formato do log. */
+export function dataHoraBrasilia(data: Date = new Date()): string {
+  return formato.format(data);
+}
+
 for (const metodo of ["log", "warn", "error"] as const) {
   const original = console[metodo].bind(console);
   console[metodo] = (...args: unknown[]) => original(`[${formato.format(new Date())}]`, ...args);

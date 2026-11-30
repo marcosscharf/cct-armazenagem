@@ -3,7 +3,7 @@ import { ClientSecretCredential } from "@azure/identity";
 import { Client } from "@microsoft/microsoft-graph-client";
 import { TokenCredentialAuthenticationProvider } from "@microsoft/microsoft-graph-client/authProviders/azureTokenCredentials";
 import { config } from "../config";
-import { SendCalculoArmazenagemEmailInput } from "./types";
+import { EmailSimples, SendCalculoArmazenagemEmailInput } from "./types";
 import { buildSubject, buildHtmlBody } from "./message";
 
 function graphClient(): Client {
@@ -37,4 +37,13 @@ export async function sendCalculoArmazenagemEmail(
   };
 
   await client.api(`/users/${config.mail.from}/sendMail`).post({ message });
+}
+
+export async function enviarEmailSimples(email: EmailSimples): Promise<void> {
+  const message = {
+    subject: email.assunto,
+    body: { contentType: "Text", content: email.texto },
+    toRecipients: email.para.map((address) => ({ emailAddress: { address } })),
+  };
+  await graphClient().api(`/users/${config.mail.from}/sendMail`).post({ message });
 }

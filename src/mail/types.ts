@@ -1,3 +1,10 @@
+/** E-mail de texto puro, sem anexos — usado nos alertas de falha. */
+export interface EmailSimples {
+  para: string[];
+  assunto: string;
+  texto: string;
+}
+
 export interface EmailAttachment {
   filename: string;
   contentType: string;

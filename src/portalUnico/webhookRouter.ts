@@ -2,7 +2,8 @@ import { Router } from "express";
 import { config } from "../config";
 import { extrairNumeroDuimpDoEvento, extrairIdentificacaoCargaDoEvento } from "./webhookTypes";
 import { descreverErro } from "./erros";
-import { handleDuimpRegistro } from "../workflow/solicitarCalculoArmazenagem";
+import { handleDuimpRegistro, FalhaNoEnvio } from "../workflow/solicitarCalculoArmazenagem";
+import { alertarFalhaDuimp } from "../alertas";
 
 export const webhookRouter = Router();
 
@@ -58,7 +59,11 @@ webhookRouter.post("/webhooks/portal-unico", (req, res) => {
     return;
   }
 
-  handleDuimpRegistro(numeroDuimp, extrairIdentificacaoCargaDoEvento(eventType, body)).catch((err) => {
-    console.error(`Falha ao processar DUIMP ${numeroDuimp}: ${descreverErro(err)}`);
+  const identificacaoCarga = extrairIdentificacaoCargaDoEvento(eventType, body);
+  handleDuimpRegistro(numeroDuimp, identificacaoCarga).catch((err) => {
+    const causa = err instanceof FalhaNoEnvio ? err.causa : err;
+    const destino = err instanceof FalhaNoEnvio ? err.destino : null;
+    console.error(`Falha ao processar DUIMP ${numeroDuimp}: ${descreverErro(causa)}`);
+    alertarFalhaDuimp({ numeroDuimp, causa, destino, identificacaoCarga });
   });
 });

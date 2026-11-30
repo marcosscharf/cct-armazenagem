@@ -3,6 +3,7 @@ import express, { NextFunction, Request, Response } from "express";
 import bodyParser from "body-parser";
 import { config } from "./config";
 import { webhookRouter } from "./portalUnico/webhookRouter";
+import { alertarNotificacaoRecusada } from "./alertas";
 
 const app = express();
 
@@ -25,12 +26,20 @@ app.use(webhookRouter);
 // cabeçalhos que explicam o motivo, em vez do stack trace padrão do Express.
 // Se o Portal Único mudar o formato de novo, é esta linha que vai mostrar.
 app.use((err: Error & { status?: number }, req: Request, res: Response, _next: NextFunction) => {
-  console.error(
-    `Requisição recusada em ${req.method} ${req.path}: ${err.message} ` +
-      `(event-type: ${req.header("event-type") ?? "nenhum"}, ` +
-      `content-type: ${req.header("content-type") ?? "nenhum"}, ` +
-      `content-encoding: ${req.header("content-encoding") ?? "nenhum"})`,
-  );
+  const detalhes =
+    `event-type: ${req.header("event-type") ?? "nenhum"}, ` +
+    `content-type: ${req.header("content-type") ?? "nenhum"}, ` +
+    `content-encoding: ${req.header("content-encoding") ?? "nenhum"}`;
+  console.error(`Requisição recusada em ${req.method} ${req.path}: ${err.message} (${detalhes})`);
+
+  // Alerta só quando a chamada traz a chave secreta certa, ou seja, é mesmo
+  // o Portal Único. O endpoint é público, e lixo mandado por robôs da
+  // internet não deve virar e-mail.
+  const segredo = config.pucomex.webhookSecret;
+  if (segredo && req.header("Secret") === segredo) {
+    alertarNotificacaoRecusada(err.message, detalhes);
+  }
+
   res.status(err.status ?? 500).json({ error: err.message });
 });
 

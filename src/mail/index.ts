@@ -1,10 +1,10 @@
 import { config } from "../config";
-import { SendCalculoArmazenagemEmailInput } from "./types";
+import { EmailSimples, SendCalculoArmazenagemEmailInput } from "./types";
 import { buildSubject, buildBody } from "./message";
-import { sendCalculoArmazenagemEmail as sendViaGraph } from "./graphMailer";
-import { sendCalculoArmazenagemEmail as sendViaSmtp } from "./smtpMailer";
+import { sendCalculoArmazenagemEmail as sendViaGraph, enviarEmailSimples as enviarSimplesViaGraph } from "./graphMailer";
+import { sendCalculoArmazenagemEmail as sendViaSmtp, enviarEmailSimples as enviarSimplesViaSmtp } from "./smtpMailer";
 
-export type { EmailAttachment, SendCalculoArmazenagemEmailInput } from "./types";
+export type { EmailAttachment, EmailSimples, SendCalculoArmazenagemEmailInput } from "./types";
 
 export async function sendCalculoArmazenagemEmail(
   input: SendCalculoArmazenagemEmailInput,
@@ -35,4 +35,16 @@ export async function sendCalculoArmazenagemEmail(
   }
 
   await sendViaGraph(input);
+}
+
+export async function enviarEmailSimples(email: EmailSimples): Promise<void> {
+  if (config.mail.dryRun) {
+    console.log(`[DRY_RUN] E-mail NÃO enviado para ${email.para.join(", ")}\nAssunto: ${email.assunto}\n${email.texto}`);
+    return;
+  }
+  if (config.mail.provider === "smtp") {
+    await enviarSimplesViaSmtp(email);
+    return;
+  }
+  await enviarSimplesViaGraph(email);
 }

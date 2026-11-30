@@ -138,6 +138,11 @@ export const config = {
     // Nicomex em São Paulo, que solicita o cálculo (DAI) ao GRU.
     toGuarulhos: parseEnderecos(process.env.MAIL_TO_GUARULHOS),
 
+    // Quem recebe os alertas de falha (DUIMP que não pôde ser enviada, ou
+    // notificação do Portal Único que o serviço não conseguiu ler). Vazio =
+    // sem alertas por e-mail, só o err.log.
+    alerta: parseEnderecos(process.env.MAIL_ALERTA),
+
     // Cópia aplicada a todos os destinos.
     cc: parseEnderecos(process.env.MAIL_CC),
     // Modo de teste: loga o e-mail que seria enviado em vez de enviar de

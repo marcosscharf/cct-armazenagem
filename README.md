@@ -279,7 +279,26 @@ entende br. Uma requisição recusada nessa etapa agora gera uma linha só no
 `err.log`, com o `content-encoding` e o `content-type` recebidos, para que
 uma próxima mudança de formato seja identificada de imediato.
 
-**AWB da DUIMP não encontrado no CCT**: o AWB vem de um campo digitado na
+**Alertas de falha por e-mail** (`src/alertas.ts`, destinatários em
+`MAIL_ALERTA`): uma falha não avisa ninguém por si só — a solicitação
+simplesmente não chega ao terminal, e as investigações de novembro/2026
+começaram por alguém sentir falta de um e-mail. Dois tipos de alerta:
+
+- **Uma DUIMP falhou** depois das novas tentativas. Se a falha veio depois
+  dos filtros, o alerta diz que a DUIMP é comprovadamente de vocês e para
+  onde iria ("Solicitação NÃO enviada"); se veio ao ler a DUIMP, diz que não
+  deu para saber ("Falha ao ler"). Traz o comando de reenvio pronto.
+  "Duimp não registrada" não gera alerta: o registro gera uma nova
+  vinculação de carga, que processa a DUIMP.
+- **O Portal Único mandou uma notificação ilegível** — recusada antes de se
+  saber a DUIMP. Foi o caso do Brotli: um alerta por DUIMP não teria
+  disparado. Só dispara quando a chamada traz a chave secreta certa, para
+  que robôs da internet batendo no endpoint público não virem e-mail.
+
+O mesmo problema avisa no máximo uma vez por hora (seis horas para a mesma
+DUIMP), e o aviso seguinte informa quantas ocorrências ficaram sem aviso.
+
+: o AWB vem de um campo digitado na
 DUIMP e pode ter erro. Observado em produção: duas DUIMPs com AWB master
 `0012794574A` e `0570595214A`, enquanto o evento de vinculação trazia
 `001-27945746` e `057-05952144` (último dígito trocado por "A"). Como o

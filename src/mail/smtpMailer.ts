@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import { config } from "../config";
-import { SendCalculoArmazenagemEmailInput } from "./types";
+import { EmailSimples, SendCalculoArmazenagemEmailInput } from "./types";
 import { buildSubject, buildBody, buildHtmlBody } from "./message";
 
 /**
@@ -42,5 +42,14 @@ export async function sendCalculoArmazenagemEmail(
       encoding: "base64",
       contentType: attachment.contentType,
     })),
+  });
+}
+
+export async function enviarEmailSimples(email: EmailSimples): Promise<void> {
+  await smtpTransport().sendMail({
+    from: config.mail.from || config.smtp.user,
+    to: email.para,
+    subject: email.assunto,
+    text: email.texto,
   });
 }

@@ -115,7 +115,7 @@ export async function getDuimpCapa(numeroDuimp: string): Promise<DuimpCapa> {
 }
 
 /** 422 com `DIMP-ER0102` = "Duimp não registrada" (ainda). */
-function ehDuimpAindaNaoRegistrada(err: unknown): boolean {
+export function ehDuimpAindaNaoRegistrada(err: unknown): boolean {
   return (
     axios.isAxiosError(err) &&
     err.response?.status === 422 &&

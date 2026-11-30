@@ -11,10 +11,12 @@ import {
   buscarCargaPorAwb,
   CargaNaoEncontradaError,
   getCctExtratoPdf,
+  DuimpCapa,
 } from "../portalUnico/client";
 import { gerarExtratoDuimpPdf } from "../portalUnico/duimpExtratoPdf";
 import { sendCalculoArmazenagemEmail } from "../mail";
 import { rotaDoRecinto } from "../mail/rotas";
+import { RotaRecinto } from "../mail/types";
 import { envioRecente, registrarEnvio } from "./duimpsEnviadas";
 import { config } from "../config";
 
@@ -174,6 +176,36 @@ async function processarDuimp(
     return;
   }
 
+  // Daqui em diante a DUIMP é comprovadamente de vocês e tem destino. Uma
+  // falha agora é um e-mail que devia ter saído, e o alerta diz isso.
+  try {
+    await enviarSolicitacao(numeroDuimp, duimpCapa, rota, cnpjImportador, identificacaoCargaDoEvento);
+  } catch (err) {
+    throw new FalhaNoEnvio(err, rota.nome);
+  }
+}
+
+/**
+ * Falha depois dos filtros: a DUIMP é de vocês, ia para `destino` e o e-mail
+ * não saiu. Uma falha antes dos filtros (ao ler a DUIMP) chega sem esse
+ * invólucro, e aí não dá para saber se a DUIMP era de vocês.
+ */
+export class FalhaNoEnvio extends Error {
+  constructor(
+    readonly causa: unknown,
+    readonly destino: string,
+  ) {
+    super(causa instanceof Error ? causa.message : String(causa));
+  }
+}
+
+async function enviarSolicitacao(
+  numeroDuimp: string,
+  duimpCapa: DuimpCapa,
+  rota: RotaRecinto,
+  cnpjImportador: string | null,
+  identificacaoCargaDoEvento: string | null,
+): Promise<void> {
   const [{ numeroAwb, idCarga }, duimpItens] = await Promise.all([
     localizarCarga(numeroDuimp, extrairAwbDaCapa(duimpCapa), identificacaoCargaDoEvento),
     getDuimpItens(numeroDuimp, duimpCapa.versao),
