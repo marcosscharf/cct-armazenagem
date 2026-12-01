@@ -179,7 +179,9 @@ export function alertarAssinaturaAusente(evento: string, endpoint: string, ocupa
   const situacao = ocupadaPor
     ? `O evento hoje está assinado para outro endereço: ${ocupadaPor}\n` +
       "O Portal Único só aceita uma assinatura por evento para cada login, então a " +
-      "assinatura deste serviço foi substituída."
+      "assinatura deste serviço foi substituída. Antes de excluir a assinatura desse " +
+      "endereço, confirme com o responsável que ele não precisa do evento. Em 30/11/2026 " +
+      "foi a sincronização do DuimpWeb, que confirmou não usar este evento."
     : "Não há nenhuma assinatura ativa para esse evento.";
 
   avisar(
