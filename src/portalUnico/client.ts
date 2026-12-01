@@ -461,3 +461,61 @@ export function getCctExtratoPdf(idCarga: string): Promise<Buffer> {
     return Buffer.from(response.data);
   });
 }
+
+/**
+ * Cliente para a API externa de gestão de webhooks (`/portal/api/ext/...`).
+ * A autenticação aqui é diferente da dos módulos de negócio (`/duimp`,
+ * `/ccta-backend`, que usam o cookie `JWTPCMX_USR`): vai o token no header
+ * `Authorization`, sem o prefixo `Bearer` (com Bearer o Portal Único
+ * responde `PUCX-ER0201`), mais o `X-CSRF-Token`. O login é o mesmo,
+ * compartilhado.
+ */
+async function clienteApiWebhook(): Promise<AxiosInstance> {
+  const { jwt, csrfToken } = await authenticate();
+  return axios.create({
+    baseURL: `${config.pucomex.authBaseUrl}/api/ext/webhook`,
+    headers: { Authorization: jwt, "X-CSRF-Token": csrfToken },
+  });
+}
+
+export interface AssinaturaWebhook {
+  id: number;
+  evento: string;
+  endpoint: string;
+  dataRegistro?: string | null;
+  dataExclusao?: string | null;
+  motivoExclusao?: string | null;
+  dataUltimoSucesso?: string | null;
+}
+
+export interface FalhaWebhook {
+  evento?: string;
+  descricao?: string;
+  conteudo?: unknown;
+}
+
+/** Assinaturas ativas do usuário da Chave de Acesso. */
+export function listarAssinaturasWebhook(): Promise<AssinaturaWebhook[]> {
+  return comRetentativas("Consulta das assinaturas de webhook", async () => {
+    const { data } = await (await clienteApiWebhook()).get("");
+    return Array.isArray(data) ? data : [];
+  });
+}
+
+/**
+ * Entregas que falharam num dia (`ddMMyyyy`). O Portal Único guarda 30
+ * dias, com o conteúdo que tentou entregar e o motivo da falha.
+ */
+export function listarFalhasWebhook(dia: string): Promise<FalhaWebhook[]> {
+  return comRetentativas(`Consulta das falhas de webhook de ${dia}`, async () => {
+    try {
+      const { data } = await (await clienteApiWebhook()).get("/falhas", { params: { data: dia } });
+      return Array.isArray(data) ? data : [];
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 404) {
+        return [];
+      }
+      throw err;
+    }
+  });
+}

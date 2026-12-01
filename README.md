@@ -298,7 +298,27 @@ começaram por alguém sentir falta de um e-mail. Dois tipos de alerta:
 O mesmo problema avisa no máximo uma vez por hora (seis horas para a mesma
 DUIMP), e o aviso seguinte informa quantas ocorrências ficaram sem aviso.
 
-: o AWB vem de um campo digitado na
+**Monitor da assinatura** (`src/monitorAssinatura.ts`): os dois tipos acima
+dependem de a notificação chegar. Em 30/11/2026 ela não chegou por dois
+motivos que nenhum alerta pegava — a assinatura foi excluída para dar lugar
+à do DuimpWeb (o Portal Único só aceita uma por evento para cada login) e
+uma entrega foi barrada pelo firewall do Serpro (HTTP 403 do McAfee Web
+Gateway). Por isso, um minuto após subir e depois a cada
+`MONITOR_ASSINATURA_MINUTOS` (padrão 60), o serviço consulta a API de
+webhooks do Portal Único e:
+
+- se não há assinatura ativa do evento apontando para `PUCOMEX_WEBHOOK_URL`,
+  avisa (no máximo a cada 6h), dizendo para onde o evento está indo agora;
+- se há falhas de entrega novas no dia, avisa (no máximo a cada hora) com o
+  motivo e o comando de reenvio de cada DUIMP que estava nelas;
+- se tudo está certo, só registra uma linha `Monitor: ...` no `out.log`.
+
+Esses três avisos técnicos — e o de notificação ilegível — vão para
+`MAIL_ALERTA_TECNICO` (ou `MAIL_ALERTA`, se vazio). O de DUIMP que falhou
+continua indo para `MAIL_ALERTA`, porque quem resolve é a equipe, reenviando.
+`PUCOMEX_WEBHOOK_URL` vazio desliga o monitor.
+
+**AWB da DUIMP não encontrado no CCT**: o AWB vem de um campo digitado na
 DUIMP e pode ter erro. Observado em produção: duas DUIMPs com AWB master
 `0012794574A` e `0570595214A`, enquanto o evento de vinculação trazia
 `001-27945746` e `057-05952144` (último dígito trocado por "A"). Como o
@@ -473,6 +493,10 @@ secreta cadastrada lá tem que ser idêntica ao `PUCOMEX_WEBHOOK_SECRET` do
 Atenção: o Portal Único **exclui a assinatura automaticamente** se, por 30
 dias corridos, só houver falha na entrega. Se o serviço ficar fora do ar
 por muito tempo, vale conferir se a assinatura continua ativa.
+
+O monitor da assinatura (ver acima) confere isso sozinho a cada hora. Não
+exclua nem recrie assinaturas desse evento para outro sistema com o mesmo
+login: só uma fica ativa, e a outra para de receber.
 
 ### Envio de e-mail
 

@@ -56,6 +56,14 @@ export const config = {
     // notificação, usada aqui para validar que a chamada é legítima.
     webhookSecret: process.env.PUCOMEX_WEBHOOK_SECRET ?? "",
 
+    // Endereço público deste serviço, exatamente como cadastrado na
+    // assinatura do Portal Único. O monitor de assinatura procura por ele na
+    // lista de assinaturas ativas. Vazio = monitor desligado.
+    webhookUrl: (process.env.PUCOMEX_WEBHOOK_URL ?? "").trim(),
+
+    // De quanto em quanto tempo o monitor confere a assinatura.
+    monitorIntervaloMinutos: Number(process.env.MONITOR_ASSINATURA_MINUTOS ?? 60),
+
     // Identificadores dos eventos de interesse. O gatilho é
     // `dimp-registro-import` (DUIMP registrada). Configurável por env para não
     // exigir deploy ao ajustar.
@@ -142,6 +150,12 @@ export const config = {
     // notificação do Portal Único que o serviço não conseguiu ler). Vazio =
     // sem alertas por e-mail, só o err.log.
     alerta: parseEnderecos(process.env.MAIL_ALERTA),
+
+    // Quem recebe os alertas técnicos: assinatura do Portal Único sumiu,
+    // entregas sendo bloqueadas, notificações ilegíveis. São problemas de
+    // infraestrutura, diferentes de "a DUIMP X não saiu", que a equipe
+    // resolve reenviando. Vazio = vão para MAIL_ALERTA.
+    alertaTecnico: parseEnderecos(process.env.MAIL_ALERTA_TECNICO),
 
     // Cópia aplicada a todos os destinos.
     cc: parseEnderecos(process.env.MAIL_CC),

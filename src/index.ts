@@ -4,6 +4,7 @@ import bodyParser from "body-parser";
 import { config } from "./config";
 import { webhookRouter } from "./portalUnico/webhookRouter";
 import { alertarNotificacaoRecusada } from "./alertas";
+import { iniciarMonitorAssinatura } from "./monitorAssinatura";
 
 const app = express();
 
@@ -45,4 +46,5 @@ app.use((err: Error & { status?: number }, req: Request, res: Response, _next: N
 
 app.listen(config.port, () => {
   console.log(`cct-armazenagem ouvindo na porta ${config.port}`);
+  iniciarMonitorAssinatura();
 });
