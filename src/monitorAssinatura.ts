@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { config } from "./config";
 import { dataHoraBrasilia } from "./carimboDeHora";
 import { descreverErro } from "./portalUnico/erros";
@@ -16,8 +18,30 @@ import { alertarAssinaturaAusente, alertarFalhasDeEntrega, alertarMonitorComFalh
  * dispara — só se descobria quando alguém sentia falta de um e-mail.
  */
 
-/** Falhas já vistas hoje, por evento — para avisar só das novas. */
-const falhasVistas = new Map<string, { dia: string; quantidade: number }>();
+/**
+ * Falhas já avisadas hoje, por evento — para avisar só das novas. Fica em
+ * arquivo porque, guardado só na memória, cada reinício do serviço (um
+ * deploy, por exemplo) fazia as falhas do dia serem avisadas de novo.
+ */
+type FalhasVistas = Record<string, { dia: string; quantidade: number }>;
+const ARQUIVO_FALHAS_VISTAS = path.resolve(process.env.ARQUIVO_MONITOR_FALHAS ?? "dados/monitor-falhas.json");
+
+function lerFalhasVistas(): FalhasVistas {
+  try {
+    return JSON.parse(fs.readFileSync(ARQUIVO_FALHAS_VISTAS, "utf8")) as FalhasVistas;
+  } catch {
+    return {};
+  }
+}
+
+function gravarFalhasVistas(vistas: FalhasVistas): void {
+  try {
+    fs.mkdirSync(path.dirname(ARQUIVO_FALHAS_VISTAS), { recursive: true });
+    fs.writeFileSync(ARQUIVO_FALHAS_VISTAS, JSON.stringify(vistas), "utf8");
+  } catch (err) {
+    console.error(`Monitor: não foi possível gravar ${ARQUIVO_FALHAS_VISTAS}: ${descreverErro(err)}`);
+  }
+}
 
 function mesmoEndereco(a: string, b: string): boolean {
   const normalizar = (url: string) => url.trim().toLowerCase().replace(/\/+$/, "");
@@ -89,9 +113,11 @@ export async function conferirAssinatura(): Promise<void> {
 
     const hoje = hojeDdMMyyyy();
     const falhas = (await listarFalhasWebhook(hoje)).filter((f) => f.evento === evento);
-    const vistas = falhasVistas.get(evento);
+    const todasVistas = lerFalhasVistas();
+    const vistas = todasVistas[evento];
     const jaVistas = vistas?.dia === hoje ? vistas.quantidade : 0;
-    falhasVistas.set(evento, { dia: hoje, quantidade: falhas.length });
+    todasVistas[evento] = { dia: hoje, quantidade: falhas.length };
+    gravarFalhasVistas(todasVistas);
 
     console.log(
       `Monitor: assinatura de ${evento} ativa; último sucesso ${nossa.dataUltimoSucesso ?? "nenhum"}; ` +
