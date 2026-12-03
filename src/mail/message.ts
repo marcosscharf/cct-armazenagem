@@ -7,9 +7,31 @@ import { formatarCnpj, formatarNumeroDuimp } from "../portalUnico/format";
  */
 export function buildSubject(input: SendCalculoArmazenagemEmailInput): string {
   const numero = formatarNumeroDuimp(input.numeroDuimp);
-  const cliente = input.nomeImportador?.trim().split(/\s+/)[0] ?? "";
+  const cliente = nomeCurtoDoCliente(input.nomeImportador);
   const referencia = input.referenciaNicomex ? ` (${input.referenciaNicomex})` : " (REF NÃO ENCONTRADA)";
   return `DUIMP ${numero} // ${cliente}${referencia} // SOLICITAÇÃO DE CÁLCULO`;
+}
+
+/**
+ * Primeiro nome do cliente, para o assunto. Quando o nome começa por
+ * iniciais soltas, a primeira palavra sozinha não identifica ninguém
+ * ("L M C METALURGICA LTDA" daria "L"): duas ou mais iniciais são juntadas
+ * ("LMC"); uma inicial só leva junto a palavra seguinte ("J MACEDO").
+ */
+export function nomeCurtoDoCliente(nome: string | null | undefined): string {
+  const palavras = (nome ?? "").trim().split(/\s+/).filter(Boolean);
+  const ehInicial = (palavra: string) => /^[A-Za-zÀ-ÿ]\.?$/.test(palavra);
+  let iniciais = 0;
+  while (iniciais < palavras.length && ehInicial(palavras[iniciais])) {
+    iniciais += 1;
+  }
+  if (iniciais >= 2) {
+    return palavras.slice(0, iniciais).map((p) => p.replace(".", "")).join("");
+  }
+  if (iniciais === 1 && palavras.length > 1) {
+    return `${palavras[0]} ${palavras[1]}`;
+  }
+  return palavras[0] ?? "";
 }
 
 export function buildBody(input: SendCalculoArmazenagemEmailInput): string {
